@@ -11,18 +11,35 @@ import { IncomingCallModal } from './components/call/IncomingCallModal';
 import { AdminPortalView } from './components/admin/AdminPortalView';
 import { OrganizerPortalView } from './components/organizer/OrganizerPortalView';
 import { ReportUserModal } from './components/modals/ReportUserModal';
+import { ModalDialog } from './components/common/ModalDialog';
 import { authService } from './services/authService';
 import { friendService } from './services/friendService';
 import { INITIAL_PROFILES } from './services/mockData';
 import { callService } from './services/callService';
 import { presenceService } from './services/presenceService';
-import { Video, Phone, Users, Sparkles, LogOut, X } from 'lucide-react';
+import { Video, Phone, Users, Sparkles, LogOut, CheckCircle2, X } from 'lucide-react';
+
+const TAB_TITLES: Record<string, string> = {
+  discover: 'Explore People | FriendsConnect',
+  friends: 'My Friends | FriendsConnect',
+  calls: 'Live Calling Room | FriendsConnect',
+  events: 'Global Events | FriendsConnect',
+  messages: 'Messages | FriendsConnect',
+  organizer: 'Organizer Studio | FriendsConnect',
+  admin: 'Admin Console | FriendsConnect',
+};
 
 export const App: React.FC = () => {
   // Session is loaded directly from localStorage to guarantee persistence across page reloads
   const [session, setSession] = useState<AuthSession | null>(() => authService.getCurrentSession());
   const [currentTab, setCurrentTab] = useState<string>(() => {
+    const hashTab = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
     const s = authService.getCurrentSession();
+    if (hashTab && TAB_TITLES[hashTab]) {
+      if (hashTab === 'admin' && s?.user?.role !== 'super_admin') return 'discover';
+      if (hashTab === 'organizer' && s?.user?.role !== 'org_admin' && s?.user?.role !== 'super_admin') return 'discover';
+      return hashTab;
+    }
     if (s?.user?.role === 'super_admin') return 'admin';
     if (s?.user?.role === 'org_admin') return 'organizer';
     return 'discover';
@@ -30,6 +47,7 @@ export const App: React.FC = () => {
   const [reportTarget, setReportTarget] = useState<{ id: string; username: string } | null>(null);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState<boolean>(false);
   const [friendsCount, setFriendsCount] = useState<number>(0);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
 
   // Active user profile based on current logged in session
   const currentUser: UserProfile = React.useMemo(() => {
@@ -120,6 +138,46 @@ export const App: React.FC = () => {
     }
   }, [currentUser]);
 
+  // Update page title & URL hash for deep linking + Trunk Test + Back button integrity
+  useEffect(() => {
+    if (!session) {
+      document.title = 'Sign In | FriendsConnect';
+      return;
+    }
+    document.title = TAB_TITLES[currentTab] || 'FriendsConnect — Connect Across the Globe';
+    if (window.location.hash !== `#${currentTab}`) {
+      window.history.replaceState(null, '', `#${currentTab}`);
+    }
+  }, [currentTab, session]);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const next = window.location.hash.replace('#', '');
+      if (next && TAB_TITLES[next]) {
+        setCurrentTab(next);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Listen for non-blocking call status notifications (declined / timed out)
+  useEffect(() => {
+    const unsub = callService.subscribe(state => {
+      if (state.callNotice) {
+        setStatusToast(state.callNotice);
+        callService.clearNotice();
+      }
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!statusToast) return;
+    const timer = setTimeout(() => setStatusToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [statusToast]);
+
   // Handle successful login with smart role routing
   const handleLoginSuccess = (newSession: AuthSession) => {
     setSession(newSession);
@@ -150,7 +208,31 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-dvh bg-black text-zinc-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
+      {/* Accessible Non-Blocking Status Toast */}
+      {statusToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 right-4 z-50 max-w-sm bg-zinc-900/95 backdrop-blur-md text-white border border-red-500/50 px-4 py-3 rounded-2xl shadow-2xl shadow-red-950/60 flex items-center gap-2.5 text-xs font-semibold animate-fadeIn"
+        >
+          <CheckCircle2 className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1">{statusToast}</span>
+          <button
+            type="button"
+            onClick={() => setStatusToast(null)}
+            aria-label="Dismiss notification"
+            className="p-1 text-zinc-400 hover:text-white rounded-lg"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Navigation Header */}
       <Navbar
         currentTab={currentTab}
@@ -164,7 +246,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Body */}
-      <main className="flex-1 pb-16">
+      <main id="main-content" tabIndex={-1} className="flex-1 pb-24 md:pb-16 outline-none">
         {currentTab === 'discover' && (
           <DiscoverView
             currentUser={currentUser}
@@ -206,13 +288,14 @@ export const App: React.FC = () => {
                   Open FriendsConnect on your mobile phone or in an incognito window. As soon as another member logs in or opens the app, they will appear here live to start calling!
                 </p>
                 <button
+                  type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(window.location.origin);
-                    alert('App link copied to clipboard! Open on your phone to call.');
+                    navigator.clipboard?.writeText(window.location.origin);
+                    setStatusToast('App link copied! Open on your phone to test live calling.');
                   }}
-                  className="w-full py-2.5 px-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-950/60 flex items-center justify-center space-x-2"
+                  className="w-full min-h-[44px] py-2.5 px-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold press-feedback shadow-md shadow-red-950/60 flex items-center justify-center space-x-2"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
                   <span>Copy App Link</span>
                 </button>
               </div>
@@ -248,18 +331,20 @@ export const App: React.FC = () => {
                     </div>
                     <div className="flex items-center space-x-2 pt-3 border-t border-zinc-800">
                       <button
+                        type="button"
                         onClick={() => callService.startCall(currentUser, member as any, 'video')}
-                        className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-red-950/60 transition-all"
+                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-red-950/60 press-feedback"
                       >
-                        <Video className="w-3.5 h-3.5" />
+                        <Video className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Video Call</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => callService.startCall(currentUser, member as any, 'voice')}
-                        className="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold border border-zinc-700 transition-colors"
-                        title="Voice Call"
+                        aria-label={`Voice call ${member.fullName}`}
+                        className="min-w-[44px] min-h-[44px] py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold border border-zinc-700 press-feedback flex items-center justify-center"
                       >
-                        <Phone className="w-3.5 h-3.5" />
+                        <Phone className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -302,34 +387,43 @@ export const App: React.FC = () => {
       {/* Cross-Tab WebRTC Incoming Call Dialog */}
       <IncomingCallModal />
 
-      {/* Sign Out Confirmation Modal to prevent accidental logout */}
-      {showSignOutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-sm bg-zinc-900 border border-red-900/40 rounded-2xl p-6 shadow-2xl text-center shadow-red-950/30">
-            <div className="w-12 h-12 rounded-xl bg-red-950/50 border border-red-800/50 flex items-center justify-center text-red-400 mx-auto mb-3 shadow-md">
-              <LogOut className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1">Confirm Sign Out</h3>
-            <p className="text-xs text-zinc-400 mb-6">
-              Are you sure you want to sign out of <strong className="text-zinc-200">{currentUser.fullName}</strong>?
-            </p>
-            <div className="flex space-x-3">
-              <button
-                onClick={() => setShowSignOutConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs border border-zinc-700 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmSignOut}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs transition-all shadow-md shadow-red-950/60"
-              >
-                Sign Out
-              </button>
-            </div>
+      {/* Sign Out Confirmation Modal (Native accessible <dialog> with safe Cancel focus) */}
+      <ModalDialog
+        isOpen={showSignOutConfirm}
+        onClose={() => setShowSignOutConfirm(false)}
+        labelledBy="signout-dialog-title"
+        closedBy="any"
+        className="max-w-sm"
+      >
+        <div className="w-full bg-zinc-900 border border-red-900/40 rounded-2xl p-6 shadow-2xl text-center shadow-red-950/30">
+          <div className="w-12 h-12 rounded-xl bg-red-950/50 border border-red-800/50 flex items-center justify-center text-red-400 mx-auto mb-3 shadow-md">
+            <LogOut className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <h1 id="signout-dialog-title" className="text-base font-bold text-white mb-1">
+            Confirm Sign Out
+          </h1>
+          <p className="text-xs text-zinc-400 mb-6">
+            Are you sure you want to sign out of <strong className="text-zinc-200">{currentUser.fullName}</strong>?
+          </p>
+          <div className="flex space-x-3">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setShowSignOutConfirm(false)}
+              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs border border-zinc-700 press-feedback"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmSignOut}
+              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs press-feedback shadow-md shadow-red-950/60"
+            >
+              Sign Out
+            </button>
           </div>
         </div>
-      )}
+      </ModalDialog>
 
       {/* User Reporting Modal */}
       {reportTarget && (

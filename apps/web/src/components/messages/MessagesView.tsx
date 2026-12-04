@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Send, Video, Phone, UserCheck, Search, ShieldCheck, Lock, MessageSquare } from 'lucide-react';
+import {
+  Send,
+  Video,
+  Phone,
+  Search,
+  ShieldCheck,
+  Lock,
+  MessageSquare,
+  ArrowLeft,
+} from 'lucide-react';
 import { UserProfile, DirectMessage } from '@friends/shared';
 import { presenceService } from '../../services/presenceService';
-import { authService } from '../../services/authService';
 import { callService, E2EESecurityInfo } from '../../services/callService';
 import { E2EESecurityModal } from '../call/E2EESecurityModal';
 
@@ -37,12 +45,14 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ currentUser }) => {
     );
   });
   const [activeFriend, setActiveFriend] = useState<UserProfile | null>(friends[0] || null);
+  const [mobileShowChat, setMobileShowChat] = useState<boolean>(false);
+  const [friendSearch, setFriendSearch] = useState<string>('');
   const [showE2EEModal, setShowE2EEModal] = useState<boolean>(false);
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [inputVal, setInputVal] = useState<string>('');
 
   useEffect(() => {
-    const unsub = presenceService.subscribe((online) => {
+    const unsub = presenceService.subscribe(online => {
       const real = online.filter(
         p => p.id !== currentUser.id && !['usr-1', 'usr-2', 'usr-3', 'usr-4', 'usr-5', 'usr-6', 'usr-7', 'usr-8', 'usr-admin'].includes(p.id)
       );
@@ -53,6 +63,16 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ currentUser }) => {
     });
     return () => unsub();
   }, [currentUser.id, activeFriend]);
+
+  const filteredFriends = friends.filter(f => {
+    if (!friendSearch.trim()) return true;
+    const q = friendSearch.toLowerCase();
+    return (
+      f.fullName.toLowerCase().includes(q) ||
+      f.username.toLowerCase().includes(q) ||
+      f.country.toLowerCase().includes(q)
+    );
+  });
 
   const chatSecurityInfo: E2EESecurityInfo = {
     isEncrypted: true,
@@ -113,11 +133,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ currentUser }) => {
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
         <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-10 text-center shadow-xl shadow-red-950/20">
           <div className="w-16 h-16 rounded-2xl bg-zinc-950 border border-red-500/30 flex items-center justify-center text-red-500 mx-auto mb-4">
-            <MessageSquare className="w-8 h-8" />
+            <MessageSquare className="w-8 h-8" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-black text-white mb-2">No Active Conversations</h3>
+          <h1 className="text-xl font-black text-white mb-2">No Active Conversations</h1>
           <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-            All mock contacts have been removed. When another user joins online or connects in the Discover tab, you can chat with them and start encrypted video calls right here!
+            When another member joins online or connects in the Explore tab, you can chat with them and start encrypted video calls right here.
           </p>
         </div>
       </div>
@@ -125,134 +145,176 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ currentUser }) => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl h-[75vh] flex">
+    <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl h-[calc(100dvh-11rem)] md:h-[75dvh] flex flex-col md:flex-row">
         {/* Friends / Contacts Sidebar */}
-        <div className="w-80 border-r border-zinc-800 flex flex-col bg-zinc-950">
+        <aside
+          aria-label="Conversations"
+          className={`${
+            mobileShowChat ? 'hidden md:flex' : 'flex'
+          } w-full md:w-80 border-b md:border-b-0 md:border-r border-zinc-800 flex-col bg-zinc-950 flex-shrink-0 h-full`}
+        >
           <div className="p-4 border-b border-zinc-800">
-            <h3 className="text-sm font-bold text-white mb-2">Conversations</h3>
+            <h1 className="text-sm font-bold text-white mb-2">Conversations</h1>
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-2.5" />
+              <label htmlFor="messages-search" className="sr-only">
+                Search conversations
+              </label>
+              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
-                type="text"
-                placeholder="Search friends..."
-                className="w-full pl-9 pr-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white"
+                id="messages-search"
+                type="search"
+                enterKeyHint="search"
+                value={friendSearch}
+                onChange={e => setFriendSearch(e.target.value)}
+                placeholder="Search friends…"
+                className="w-full min-h-[40px] pl-9 pr-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-base sm:text-xs text-white placeholder-zinc-500 focus:border-white transition-colors"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-zinc-850">
-            {friends.map(friend => {
+          <div className="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
+            {filteredFriends.map(friend => {
               const isSelected = activeFriend?.id === friend.id;
               return (
-                <div
+                <button
                   key={friend.id}
-                  onClick={() => setActiveFriend(friend)}
-                  className={`p-3.5 flex items-center space-x-3 cursor-pointer transition-all ${
+                  type="button"
+                  onClick={() => {
+                    setActiveFriend(friend);
+                    setMobileShowChat(true);
+                  }}
+                  aria-current={isSelected ? 'true' : undefined}
+                  className={`w-full text-left p-3.5 min-h-[60px] flex items-center space-x-3 press-feedback ${
                     isSelected ? 'bg-zinc-800/80 border-l-4 border-red-500' : 'hover:bg-zinc-900/50'
                   }`}
                 >
-                  <div className="relative">
+                  <div className="relative flex-shrink-0">
                     <img
                       src={friend.avatarUrl}
                       alt={friend.fullName}
+                      width={40}
+                      height={40}
                       className="w-10 h-10 rounded-full object-cover border border-zinc-700"
                     />
                     {friend.isOnline && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute bottom-0 right-0 border-2 border-zinc-900" />
+                      <span
+                        aria-label="Online"
+                        className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute bottom-0 right-0 border-2 border-zinc-900"
+                      />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white truncate">{friend.fullName}</span>
-                      <span className="text-[10px] text-zinc-400">{friend.country}</span>
+                      <span className="text-[10px] text-zinc-400 flex-shrink-0">{friend.country}</span>
                     </div>
                     <p className="text-[11px] text-zinc-400 truncate">@{friend.username}</p>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
-        </div>
+        </aside>
 
         {/* Active Chat Conversation */}
-        <div className="flex-1 flex flex-col bg-zinc-900">
+        <section
+          aria-label={`Chat with ${activeFriend.fullName}`}
+          className={`${
+            mobileShowChat ? 'flex' : 'hidden md:flex'
+          } flex-1 flex-col bg-zinc-900 min-w-0 h-full`}
+        >
           {/* Chat Header */}
-          <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/90">
-            <div className="flex items-center space-x-3">
+          <div className="px-4 sm:px-6 py-3.5 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/90 gap-2">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileShowChat(false)}
+                aria-label="Back to conversations list"
+                className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-zinc-800 text-zinc-200 hover:text-white flex-shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
               <img
                 src={activeFriend.avatarUrl}
                 alt={activeFriend.fullName}
-                className="w-9 h-9 rounded-full object-cover border border-zinc-700"
+                width={36}
+                height={36}
+                className="w-9 h-9 rounded-full object-cover border border-zinc-700 flex-shrink-0"
               />
-              <div>
-                <h4 className="text-sm font-bold text-white">{activeFriend.fullName}</h4>
-                <span className="text-[11px] text-zinc-400 flex items-center space-x-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>Online • {activeFriend.country}</span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-white truncate">{activeFriend.fullName}</h2>
+                <span className="text-[11px] text-zinc-400 flex items-center space-x-1 truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" aria-hidden="true" />
+                  <span className="truncate">Online • {activeFriend.country}</span>
                 </span>
               </div>
             </div>
 
             {/* Quick Actions & E2EE in Header */}
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 flex-shrink-0">
               <button
+                type="button"
                 onClick={() => setShowE2EEModal(true)}
-                className="px-2.5 py-1.5 text-xs text-zinc-300 bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/80 hover:border-red-500/40 rounded-xl transition-all flex items-center space-x-1.5 cursor-pointer"
-                title="Click to view End-to-End Encryption safety verification code"
+                aria-label="View end-to-end encryption verification"
+                className="min-h-[40px] px-2.5 py-1.5 text-xs text-zinc-300 bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/80 hover:border-red-500/40 rounded-xl press-feedback flex items-center space-x-1.5"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-red-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
                 <span className="hidden sm:inline font-medium">End-to-End Encrypted</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => handleStartCall('video')}
-                className="p-2 text-zinc-300 hover:text-white bg-zinc-800 hover:bg-red-950/60 border border-zinc-700 hover:border-red-500/50 rounded-xl transition-all"
-                title="Start Video Call"
+                aria-label={`Start video call with ${activeFriend.fullName}`}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-200 hover:text-white bg-zinc-800 hover:bg-red-950/60 border border-zinc-700 hover:border-red-500/50 rounded-xl press-feedback"
               >
-                <Video className="w-4 h-4 text-white" />
+                <Video className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => handleStartCall('voice')}
-                className="p-2 text-zinc-300 hover:text-white bg-zinc-800 hover:bg-red-950/60 border border-zinc-700 hover:border-red-500/50 rounded-xl transition-all"
-                title="Start Voice Call"
+                aria-label={`Start voice call with ${activeFriend.fullName}`}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-200 hover:text-white bg-zinc-800 hover:bg-red-950/60 border border-zinc-700 hover:border-red-500/50 rounded-xl press-feedback"
               >
-                <Phone className="w-4 h-4 text-white" />
+                <Phone className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-1 p-6 overflow-y-auto space-y-3 bg-zinc-950">
-            {/* WhatsApp-Style End-to-End Encryption Banner */}
+          <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-3 bg-zinc-950" aria-live="polite">
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 text-center max-w-md mx-auto mb-4 shadow-sm">
               <div className="flex items-center justify-center space-x-1.5 text-zinc-200 text-xs font-semibold mb-1">
-                <Lock className="w-3.5 h-3.5 text-white" />
+                <Lock className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>End-to-End Encrypted Chat</span>
               </div>
               <p className="text-[11px] text-zinc-400 leading-relaxed">
-                Messages to this chat and calls are secured with AES-256-GCM zero-knowledge encryption. Only you and <strong>{activeFriend.fullName}</strong> have the private keys.
+                Messages and calls are secured with AES-256-GCM encryption between you and <strong>{activeFriend.fullName}</strong>.
               </p>
             </div>
 
             {messages.map(msg => {
               const isMine = msg.senderId === currentUser.id;
               return (
-                <div
-                  key={msg.id}
-                  className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-                >
+                <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[70%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                    className={`max-w-[80%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed break-words ${
                       isMine
                         ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-medium rounded-br-none shadow-md shadow-red-950/40'
                         : 'bg-zinc-800 text-zinc-100 rounded-bl-none border border-zinc-700/60'
                     }`}
                   >
                     <p>{msg.content}</p>
-                    <span className={`text-[9px] flex items-center justify-end space-x-1 mt-1 ${isMine ? 'text-red-200' : 'text-zinc-400'}`}>
-                      <Lock className="w-2.5 h-2.5" />
-                      <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span
+                      className={`text-[10px] tabular-nums flex items-center justify-end space-x-1 mt-1 ${
+                        isMine ? 'text-red-100' : 'text-zinc-400'
+                      }`}
+                    >
+                      <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                      <span>
+                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -260,28 +322,45 @@ export const MessagesView: React.FC<MessagesViewProps> = ({ currentUser }) => {
             })}
           </div>
 
-          {/* Message Input Toolbar */}
-          <div className="p-4 border-t border-zinc-800 bg-zinc-900 flex items-center space-x-2">
+          {/* Message Input Toolbar (IME-safe Enter submit) */}
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+            className="p-3 sm:p-4 border-t border-zinc-800 bg-zinc-900 flex items-center space-x-2"
+          >
+            <label htmlFor="chat-message-input" className="sr-only">
+              Message {activeFriend.fullName}
+            </label>
             <input
+              id="chat-message-input"
               type="text"
-              placeholder={`Message ${activeFriend.fullName}...`}
+              enterKeyHint="send"
+              placeholder={`Message ${activeFriend.fullName}…`}
               value={inputVal}
               onChange={e => setInputVal(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
-              className="flex-1 px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/50"
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              className="flex-1 min-h-[44px] px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-base sm:text-sm text-white placeholder-zinc-500 focus:border-red-500 transition-colors"
             />
             <button
-              onClick={handleSendMessage}
+              type="submit"
               disabled={!inputVal.trim()}
-              className="p-2.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 disabled:opacity-40 text-white rounded-xl shadow-md shadow-red-950/50 transition-all"
+              aria-label="Send message"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 disabled:opacity-40 text-white rounded-xl shadow-md shadow-red-950/50 press-feedback"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" aria-hidden="true" />
             </button>
-          </div>
-        </div>
+          </form>
+        </section>
       </div>
 
-      {/* WhatsApp-Style End-to-End Encryption Verification Modal for Chat */}
+      {/* End-to-End Encryption Verification Modal for Chat */}
       <E2EESecurityModal
         isOpen={showE2EEModal}
         onClose={() => setShowE2EEModal(false)}

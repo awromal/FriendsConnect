@@ -243,10 +243,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Toast Notification */}
+      {/* Accessible Non-Blocking Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-black/95 text-white border border-red-500/50 px-5 py-3 rounded-2xl shadow-2xl shadow-red-950/60 flex items-center space-x-2 text-xs font-bold animate-bounce">
-          <Sparkles className="w-4 h-4 text-red-400" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 md:bottom-6 right-4 sm:right-6 z-50 bg-zinc-900/95 backdrop-blur-md text-white border border-red-500/50 px-5 py-3 rounded-2xl shadow-2xl shadow-red-950/60 flex items-center space-x-2 text-xs font-bold animate-fadeIn"
+        >
+          <Sparkles className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -265,66 +269,77 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         {/* Icebreaker Conversation Starter Widget */}
         <div className="bg-zinc-900/90 border border-red-900/30 rounded-2xl p-4 max-w-md w-full shadow-lg shadow-red-950/20 flex items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-red-400 block mb-0.5">
-              💡 Conversation Icebreaker
+            <span className="text-[10px] font-bold uppercase tracking-wider text-red-400 flex items-center gap-1 mb-0.5">
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              <span>Conversation Icebreaker</span>
             </span>
-            <p className="text-xs text-white font-medium truncate">"{icebreaker.question}"</p>
+            <p className="text-xs text-white font-medium truncate">“{icebreaker.question}”</p>
           </div>
           <button
+            type="button"
             onClick={handleShuffleTopic}
-            title="Get another question"
-            className="p-2 rounded-xl bg-zinc-800/80 hover:bg-red-950/50 hover:text-red-400 border border-zinc-700/60 hover:border-red-800/40 text-zinc-300 transition-colors"
+            aria-label="Get another conversation icebreaker"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-zinc-800/80 hover:bg-red-950/50 hover:text-red-400 border border-zinc-700/60 hover:border-red-800/40 text-zinc-300 press-feedback flex-shrink-0"
           >
-            <Shuffle className="w-4 h-4" />
+            <Shuffle className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Clean Filter & Search Control Bar */}
-      <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 mb-8 space-y-3.5 shadow-sm">
+      <search className="block bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 mb-8 space-y-3.5 shadow-sm">
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {/* Search Box */}
           <div className="relative w-full sm:flex-1">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <label htmlFor="discover-search" className="sr-only">
+              Search community members
+            </label>
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Search by name, country, language, or interest (e.g. Japanese, Coding, Travel)..."
+              id="discover-search"
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              placeholder="Search by name, country, language, or interest…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs placeholder:text-zinc-500 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/50 transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-base sm:text-xs placeholder:text-zinc-500 focus:border-red-500 transition-colors"
             />
           </div>
 
           {/* Online Toggle */}
-          <label className="flex items-center space-x-2 text-xs font-semibold text-zinc-300 cursor-pointer self-start sm:self-auto px-2">
+          <label htmlFor="discover-online-only" className="flex items-center space-x-2 text-xs font-semibold text-zinc-300 cursor-pointer self-start sm:self-auto px-2 min-h-[44px]">
             <input
+              id="discover-online-only"
               type="checkbox"
               checked={filterOnlineOnly}
               onChange={e => setFilterOnlineOnly(e.target.checked)}
-              className="rounded bg-zinc-950 border-zinc-700 text-red-600 focus:ring-0"
+              className="w-4 h-4 rounded bg-zinc-950 border-zinc-700 text-red-600 accent-red-600"
             />
             <span>Online Members Only</span>
           </label>
         </div>
 
         {/* Country Filter Chips */}
-        <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none pt-1">
+        <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none pt-1" role="group" aria-label="Filter by country">
           <span className="text-xs text-zinc-400 font-medium whitespace-nowrap mr-1">Country:</span>
           {countries.map(country => (
             <button
               key={country}
+              type="button"
+              aria-pressed={selectedCountry === country}
               onClick={() => setSelectedCountry(country)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap press-feedback ${
                 selectedCountry === country
                   ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold shadow-md shadow-red-950/60'
-                  : 'bg-zinc-950 hover:bg-zinc-850 text-zinc-400 hover:text-white border border-zinc-800 hover:border-red-900/40'
+                  : 'bg-zinc-950 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 hover:border-red-900/40'
               }`}
             >
-              <span>{country === 'All' ? '🌍 All Countries' : `${COUNTRY_FLAGS[country] || '📍'} ${country}`}</span>
+              <span>{country === 'All' ? 'All Countries' : `${COUNTRY_FLAGS[country] || ''} ${country}`.trim()}</span>
             </button>
           ))}
         </div>
-      </div>
+      </search>
 
       {/* User Profiles Grid */}
       {filteredMembers.length === 0 ? (
@@ -393,45 +408,48 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <div>
                   {/* Top Profile Header */}
                   <div className="flex items-start space-x-3.5 mb-3.5">
-                    <div className="relative">
+                    <div className="relative flex-shrink-0">
                       <img
                         src={member.avatarUrl}
                         alt={member.fullName}
+                        width={56}
+                        height={56}
+                        loading="lazy"
                         className="w-14 h-14 rounded-2xl object-cover border border-zinc-800 group-hover:border-red-500/50 transition-colors"
                       />
                       {member.isOnline && (
                         <span
+                          aria-label="Online now"
                           className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-zinc-900 rounded-full"
-                          title="Online Now"
                         />
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="text-base font-bold text-white truncate group-hover:text-red-300 transition-colors">
                           {member.fullName}
                         </h3>
-                        <span className="text-base">{COUNTRY_FLAGS[member.country] || '🌐'}</span>
+                        <span aria-hidden="true" className="text-base flex-shrink-0">{COUNTRY_FLAGS[member.country] || ''}</span>
                       </div>
-                      <span className="text-xs text-zinc-400 font-medium block">
+                      <span className="text-xs text-zinc-400 font-medium block truncate">
                         @{member.username}
                       </span>
                       <span className="text-[11px] text-zinc-400 flex items-center space-x-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-red-500" />
-                        <span>{member.city ? `${member.city}, ` : ''}{member.country}</span>
+                        <MapPin className="w-3 h-3 text-red-500 flex-shrink-0" aria-hidden="true" />
+                        <span className="truncate">{member.city ? `${member.city}, ` : ''}{member.country}</span>
                       </span>
                     </div>
                   </div>
 
                   {/* Bio */}
                   <p className="text-xs text-zinc-300 leading-relaxed mb-3.5 line-clamp-2">
-                    "{member.bio}"
+                    “{member.bio}”
                   </p>
 
                   {/* Languages */}
                   <div className="flex items-center space-x-1.5 text-xs text-zinc-400 mb-3">
-                    <Languages className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
+                    <Languages className="w-3.5 h-3.5 text-red-400 flex-shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       Speaks: <strong className="text-zinc-200">{member.languages.join(', ')}</strong>
                     </span>
@@ -455,44 +473,48 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   <div className="flex items-center space-x-1.5 flex-1">
                     {/* Start Real Video Call with Red Theme */}
                     <button
+                      type="button"
                       onClick={() => handleStartCall(member, 'video')}
-                      className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 transition-all shadow-md shadow-red-950/60"
-                      title="Start real video call"
+                      className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 press-feedback shadow-md shadow-red-950/60"
                     >
-                      <Video className="w-3.5 h-3.5" />
+                      <Video className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Video</span>
                     </button>
 
                     {/* Start Voice Call */}
                     <button
+                      type="button"
                       onClick={() => handleStartCall(member, 'voice')}
-                      className="py-2 px-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 hover:border-red-500/50 text-white text-xs font-semibold border border-zinc-700/80 transition-colors"
-                      title="Start voice call"
+                      aria-label={`Voice call ${member.fullName}`}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-zinc-800/80 hover:bg-zinc-800 hover:border-red-500/50 text-white text-xs font-semibold border border-zinc-700/80 press-feedback"
                     >
-                      <Phone className="w-3.5 h-3.5 text-zinc-300" />
+                      <Phone className="w-4 h-4 text-zinc-300" aria-hidden="true" />
                     </button>
 
                     {/* Message */}
                     <button
+                      type="button"
                       onClick={() => onOpenMessage(member)}
-                      className="py-2 px-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-semibold border border-zinc-700/80 transition-colors"
-                      title="Send message"
+                      aria-label={`Message ${member.fullName}`}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-zinc-800/80 hover:bg-zinc-800 hover:border-red-500/50 text-zinc-300 hover:text-white text-xs font-semibold border border-zinc-700/80 press-feedback"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-zinc-300" />
+                      <MessageSquare className="w-4 h-4 text-zinc-300" aria-hidden="true" />
                     </button>
                   </div>
 
                   {/* Add / Friend Status */}
                   <button
+                    type="button"
                     onClick={() => handleToggleFriend(member)}
-                    className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                    aria-pressed={isFriend}
+                    aria-label={isFriend ? `Remove ${member.fullName} from friends` : `Add ${member.fullName} to friends`}
+                    className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-xs font-semibold border press-feedback ${
                       isFriend
                         ? 'bg-red-950/60 border-red-500/50 text-red-300'
                         : 'bg-zinc-950 hover:bg-zinc-800 border-zinc-800 hover:border-red-900/50 text-zinc-300'
                     }`}
-                    title={isFriend ? 'Connected friend' : 'Add to friends'}
                   >
-                    {isFriend ? <UserCheck className="w-4 h-4 text-red-400" /> : <UserPlus className="w-4 h-4" />}
+                    {isFriend ? <UserCheck className="w-4 h-4 text-red-400" aria-hidden="true" /> : <UserPlus className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>

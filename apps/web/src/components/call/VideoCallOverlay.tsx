@@ -150,28 +150,32 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
                   {partner?.country || 'Global'}
                 </span>
               </div>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-400 tabular-nums">
                 {callSession.status === 'ringing'
-                  ? 'Connecting to user...'
+                  ? 'Connecting to user…'
                   : `${isVideo ? 'Live Video Call' : 'HD Voice Call'} • ${formatDuration(durationSeconds)}`}
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
-            {/* End-to-End Encryption Indicator (Clickable WhatsApp-style security card) */}
+            {/* End-to-End Encryption Indicator */}
             <button
+              type="button"
               onClick={() => setShowE2EEModal(true)}
-              className="px-2.5 py-1.5 text-xs text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl transition-all flex items-center space-x-1.5 cursor-pointer"
-              title="Click to view End-to-End Encryption safety verification code"
+              aria-label="View end-to-end encryption verification"
+              className="min-h-[40px] px-2.5 py-1.5 text-xs text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl press-feedback flex items-center space-x-1.5"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-white" />
+              <ShieldCheck className="w-3.5 h-3.5 text-white" aria-hidden="true" />
               <span className="hidden sm:inline font-medium">End-to-End Encrypted</span>
             </button>
 
             {/* Real Mic Level Audio Meter */}
             {callSession.status === 'connected' && (
-              <div className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-700 text-xs text-zinc-300">
+              <div
+                aria-hidden="true"
+                className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-700 text-xs text-zinc-300"
+              >
                 <Volume2 className={`w-3.5 h-3.5 ${isMuted ? 'text-zinc-500' : 'text-white'}`} />
                 <div className="w-16 bg-zinc-700 h-2 rounded-full overflow-hidden">
                   <div
@@ -183,10 +187,12 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
             )}
 
             <button
+              type="button"
               onClick={() => partner && onReportUser(partner.id, partner.username)}
-              className="px-3 py-1.5 text-xs text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-xl transition-colors flex items-center space-x-1"
+              aria-label={`Report ${partner?.fullName || 'user'}`}
+              className="min-h-[40px] px-3 py-1.5 text-xs text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-xl press-feedback flex items-center space-x-1"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Report</span>
             </button>
           </div>
@@ -194,11 +200,15 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
 
         {/* Camera Permission Alert (If denied) */}
         {cameraError && (
-          <div className="bg-zinc-800 border-b border-zinc-700 px-4 py-2 text-zinc-300 text-xs flex items-center justify-between">
+          <div role="status" className="bg-zinc-800 border-b border-zinc-700 px-4 py-2 text-zinc-300 text-xs flex items-center justify-between gap-2">
             <span>Notice: {cameraError}</span>
-            <span className="text-[11px] underline cursor-pointer" onClick={() => callService.toggleVideo()}>
+            <button
+              type="button"
+              className="text-[11px] underline text-white font-semibold py-1 px-2 rounded"
+              onClick={() => callService.toggleVideo()}
+            >
               Toggle Camera
-            </span>
+            </button>
           </div>
         )}
 
@@ -259,17 +269,19 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
                 </div>
               </div>
 
-              {/* Picture-in-Picture Secondary Box (Clickable to Swap) */}
-              <div
-                onClick={() => setSwapViews(!swapViews)}
-                title="Click to switch main view"
-                className="absolute top-4 right-4 w-36 h-28 sm:w-56 sm:h-40 bg-zinc-800 rounded-2xl overflow-hidden border-2 border-red-500/80 shadow-2xl shadow-red-950/40 z-20 cursor-pointer group hover:scale-105 transition-all"
-              >
+              {/* Picture-in-Picture Secondary Box with Accessible Overlay Button */}
+              <div className="absolute top-4 right-4 w-36 h-28 sm:w-56 sm:h-40 bg-zinc-800 rounded-2xl overflow-hidden border-2 border-red-500/80 shadow-2xl shadow-red-950/40 z-20 group hover:scale-105 transition-transform">
+                <button
+                  type="button"
+                  onClick={() => setSwapViews(!swapViews)}
+                  aria-label="Swap main and picture-in-picture video feeds"
+                  className="absolute inset-0 z-10 w-full h-full rounded-2xl bg-transparent"
+                />
                 {!swapViews ? (
                   /* PiP shows Local Camera */
                   isVideoOff ? (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-black text-zinc-400 p-2 text-center">
-                      <VideoOff className="w-6 h-6 mb-1 text-zinc-600" />
+                      <VideoOff className="w-6 h-6 mb-1 text-zinc-600" aria-hidden="true" />
                       <span className="text-[10px]">Camera Off</span>
                     </div>
                   ) : (
@@ -292,10 +304,13 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
                 )}
 
                 {/* Badge inside PiP */}
-                <div className="absolute bottom-1.5 left-2 text-[10px] text-white bg-black/75 px-1.5 py-0.5 rounded font-medium backdrop-blur">
+                <div className="absolute bottom-1.5 left-2 text-[10px] text-white bg-black/75 px-1.5 py-0.5 rounded font-medium backdrop-blur pointer-events-none">
                   {!swapViews ? `You ${isMuted ? '(Muted)' : ''}` : partner?.fullName}
                 </div>
-                <div className="absolute top-1.5 right-2 text-[10px] text-white/80 bg-black/60 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                <div
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-2 text-[10px] text-white/80 bg-black/60 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                >
                   <Layers className="w-3 h-3" />
                 </div>
               </div>
@@ -342,10 +357,11 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
 
               {/* Quick Camera Enable Button in Voice Mode */}
               <button
+                type="button"
                 onClick={() => callService.toggleVideo()}
-                className="mt-3 px-4 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-red-950/60 flex items-center space-x-2 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                className="mt-3 min-h-[44px] px-4 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-red-950/60 flex items-center space-x-2 press-feedback"
               >
-                <Camera className="w-4 h-4" />
+                <Camera className="w-4 h-4" aria-hidden="true" />
                 <span>Turn Camera On</span>
               </button>
             </div>
@@ -355,70 +371,78 @@ export const VideoCallOverlay: React.FC<VideoCallOverlayProps> = ({ onReportUser
           <audio ref={attachRemoteAudio} autoPlay playsInline />
         </div>
 
-        {/* Bottom Call Controls (Clean, Standard, Friendly) */}
-        <div className="flex items-center justify-center space-x-5 py-4 bg-zinc-900 border-t border-zinc-800">
+        {/* Bottom Call Controls (Clean, Standard, Accessible 48px+ touch targets) */}
+        <div className="flex items-center justify-center space-x-4 sm:space-x-5 py-4 bg-zinc-900 border-t border-zinc-800">
           {/* Mute Mic */}
           <button
+            type="button"
             onClick={() => callService.toggleMute()}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
+            aria-pressed={isMuted}
+            aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center press-feedback ${
               isMuted
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                 : 'bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700'
             }`}
-            title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
           >
-            {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            {isMuted ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
           </button>
 
           {/* Speaker Output Mute Toggle */}
           <button
+            type="button"
             onClick={() => {
               if (remoteAudioRef.current) {
                 remoteAudioRef.current.muted = !remoteAudioRef.current.muted;
                 setIsSpeakerMuted(remoteAudioRef.current.muted);
               }
             }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
+            aria-pressed={isSpeakerMuted}
+            aria-label={isSpeakerMuted ? 'Unmute speaker output' : 'Mute speaker output'}
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center press-feedback ${
               isSpeakerMuted
                 ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
                 : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
             }`}
-            title={isSpeakerMuted ? 'Unmute Speaker Output' : 'Mute Speaker Output'}
           >
-            {isSpeakerMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            {isSpeakerMuted ? <VolumeX className="w-5 h-5" aria-hidden="true" /> : <Volume2 className="w-5 h-5" aria-hidden="true" />}
           </button>
 
           {/* Video Toggle (Always available for both video calls and upgrading voice calls) */}
           <button
+            type="button"
             onClick={() => callService.toggleVideo()}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
+            aria-pressed={isVideo && !isVideoOff}
+            aria-label={isVideoOff || !isVideo ? 'Turn camera on' : 'Turn camera off'}
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center press-feedback ${
               isVideoOff || !isVideo
                 ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700'
                 : 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-lg shadow-red-950/60'
             }`}
-            title={isVideoOff || !isVideo ? 'Turn camera on' : 'Turn camera off'}
           >
-            {isVideoOff || !isVideo ? <VideoOff className="w-5 h-5" /> : <VideoIcon className="w-5 h-5" />}
+            {isVideoOff || !isVideo ? <VideoOff className="w-5 h-5" aria-hidden="true" /> : <VideoIcon className="w-5 h-5" aria-hidden="true" />}
           </button>
 
           {/* Swap Video Views */}
           {isVideo && (
             <button
+              type="button"
               onClick={() => setSwapViews(!swapViews)}
-              className="w-12 h-12 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 flex items-center justify-center transition-all"
-              title="Swap main & picture-in-picture screens"
+              aria-label="Swap main and picture-in-picture screens"
+              className="w-12 h-12 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 flex items-center justify-center press-feedback"
             >
-              <RefreshCw className="w-5 h-5" />
+              <RefreshCw className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
 
           {/* End Call Button */}
           <button
+            type="button"
             onClick={() => callService.endCall()}
-            className="w-14 h-14 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/30 flex items-center justify-center transition-all transform hover:scale-105 active:scale-95"
-            title="End call"
+            aria-label="End call"
+            className="w-14 h-14 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/30 flex items-center justify-center press-feedback hover:scale-105"
           >
-            <PhoneOff className="w-6 h-6" />
+            <PhoneOff className="w-6 h-6" aria-hidden="true" />
           </button>
         </div>
       </div>

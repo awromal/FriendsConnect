@@ -76,12 +76,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={event.id}
               className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden hover:border-red-500/40 transition-all flex flex-col shadow-lg hover:shadow-xl hover:shadow-red-950/20 group"
             >
-              {/* Event Banner */}
+                {/* Event Banner */}
               <div className="relative h-48 w-full bg-zinc-950 overflow-hidden">
                 <img
                   src={event.bannerUrl}
                   alt={event.title}
-                  className="w-full h-full object-cover transform hover:scale-105 transition-all duration-500"
+                  loading="lazy"
+                  width={640}
+                  height={192}
+                  className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 flex space-x-2">
                   <span
@@ -100,7 +103,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
                 <div className="absolute top-3 right-3">
                   <span
-                    className={`text-xs font-bold px-3 py-1 rounded-full shadow-lg ${
+                    className={`text-xs font-bold px-3 py-1 rounded-full shadow-lg tabular-nums ${
                       isFree
                         ? 'bg-zinc-800 text-white border border-zinc-700'
                         : 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-black shadow-md shadow-red-950/60'
@@ -160,10 +163,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleCheckout(event)}
-                    className="flex items-center space-x-1.5 px-4 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-950/60"
+                    className="min-h-[44px] flex items-center space-x-1.5 px-4 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold press-feedback shadow-md shadow-red-950/60 flex-shrink-0"
                   >
-                    <TicketIcon className="w-3.5 h-3.5" />
+                    <TicketIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{isFree ? 'Join Event' : 'Get Tickets'}</span>
                   </button>
                 </div>

@@ -21,6 +21,7 @@ export interface CallControlState {
   incomingCall: CallSession | null;
   durationSeconds: number;
   cameraError?: string | null;
+  callNotice?: string | null;
   audioLevel?: number; // 0 to 100 for mic meter
   e2eeInfo: E2EESecurityInfo;
   isPeerToPeerConnected?: boolean;
@@ -320,7 +321,7 @@ class CallService {
           clearTimeout(this.soloTimeout);
           this.soloTimeout = null;
         }
-        alert(`${msg.receiver.fullName} is currently unavailable or declined the call.`);
+        this.state.callNotice = `${msg.receiver.fullName} is currently unavailable or declined the call.`;
         this.endCall();
       }
     }
@@ -359,6 +360,13 @@ class CallService {
       } catch (e) {
         console.warn('[WebRTC Signaling] Realtime send exception:', e);
       }
+    }
+  }
+
+  public clearNotice(): void {
+    if (this.state.callNotice) {
+      this.state.callNotice = null;
+      this.notify();
     }
   }
 
@@ -585,7 +593,7 @@ class CallService {
     // 5. Realistic phone ring timeout: Ring for 45 seconds waiting for receiver to answer
     this.soloTimeout = setTimeout(() => {
       if (this.state.callSession?.status === 'ringing') {
-        alert(`${receiver.fullName} is not answering. The call has timed out.`);
+        this.state.callNotice = `${receiver.fullName} is not answering. The call timed out.`;
         this.endCall();
       }
     }, 45000);
@@ -1035,6 +1043,7 @@ class CallService {
         incomingCall: null,
         durationSeconds: 0,
         cameraError: null,
+        callNotice: this.state.callNotice,
         audioLevel: 0,
         isPeerToPeerConnected: false,
         e2eeInfo: this.state.e2eeInfo,

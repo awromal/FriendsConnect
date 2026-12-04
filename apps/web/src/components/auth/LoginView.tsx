@@ -162,53 +162,59 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         </div>
 
         {/* 3 Portal Selection Tabs */}
-        <div className="flex bg-zinc-950 border border-zinc-800 p-1.5 rounded-2xl mb-6">
+        <div role="tablist" aria-label="Authentication portals" className="flex bg-zinc-950 border border-zinc-800 p-1.5 rounded-2xl mb-6 gap-1">
           <button
             type="button"
+            role="tab"
+            aria-selected={activePortal === 'user'}
             onClick={() => handleSwitchPortal('user')}
-            className={`flex-1 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-2 ${
+            className={`flex-1 min-h-[44px] py-2.5 px-2 rounded-xl text-xs font-semibold press-feedback flex items-center justify-center space-x-2 ${
               activePortal === 'user'
                 ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold shadow-lg shadow-red-950/60'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <Users className="w-4 h-4" />
+            <Users className="w-4 h-4" aria-hidden="true" />
             <span>1. Users Portal</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activePortal === 'organizer'}
             onClick={() => handleSwitchPortal('organizer')}
-            className={`flex-1 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-2 ${
+            className={`flex-1 min-h-[44px] py-2.5 px-2 rounded-xl text-xs font-semibold press-feedback flex items-center justify-center space-x-2 ${
               activePortal === 'organizer'
                 ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold shadow-lg shadow-red-950/60'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <Building className="w-4 h-4" />
+            <Building className="w-4 h-4" aria-hidden="true" />
             <span>2. Event Team</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activePortal === 'admin'}
             onClick={() => handleSwitchPortal('admin')}
-            className={`flex-1 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-2 ${
+            className={`flex-1 min-h-[44px] py-2.5 px-2 rounded-xl text-xs font-semibold press-feedback flex items-center justify-center space-x-2 ${
               activePortal === 'admin'
                 ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold shadow-lg shadow-red-950/60'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            <ShieldCheck className="w-4 h-4" />
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             <span>3. Super Admin</span>
           </button>
         </div>
 
         {/* Main Authentication Card */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
+        <main className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
           {/* Security Alert / Error Banner */}
           {error && (
-            <div className="mb-6 p-4 rounded-2xl bg-zinc-950 border border-zinc-700 text-rose-300 text-xs font-semibold flex items-start space-x-3">
-              <ShieldAlert className="w-5 h-5 flex-shrink-0 text-rose-400 mt-0.5" />
+            <div role="alert" className="mb-6 p-4 rounded-2xl bg-zinc-950 border border-red-800/60 text-rose-300 text-xs font-semibold flex items-start space-x-3">
+              <ShieldAlert className="w-5 h-5 flex-shrink-0 text-rose-400 mt-0.5" aria-hidden="true" />
               <div className="flex-1">
                 <span className="font-bold block text-white">Authentication Error:</span>
                 <span className="text-zinc-300 leading-relaxed">{error}</span>
@@ -218,8 +224,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
           {/* OTP Sent Notice */}
           {otpSentNotice && (
-            <div className="mb-6 p-4 rounded-2xl bg-zinc-950 border border-zinc-700 text-emerald-300 text-xs font-semibold flex items-center space-x-3">
-              <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" />
+            <div role="status" aria-live="polite" className="mb-6 p-4 rounded-2xl bg-zinc-950 border border-emerald-800/50 text-emerald-300 text-xs font-semibold flex items-center space-x-3">
+              <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" aria-hidden="true" />
               <span>{otpSentNotice}</span>
             </div>
           )}
@@ -319,24 +325,28 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             {/* Full Name for Registration */}
             {activePortal === 'user' && userMode === 'signup' && (
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                <label htmlFor="auth-fullname" className="block text-xs font-semibold text-zinc-300 mb-1.5">
                   Full Name
                 </label>
                 <input
+                  id="auth-fullname"
+                  name="name"
                   type="text"
                   required
+                  autoComplete="name"
+                  enterKeyHint="next"
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
-                  placeholder="e.g. John Doe"
-                  className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
+                  placeholder="e.g. John Doe…"
+                  className="w-full min-h-[44px] px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-base sm:text-xs focus:border-white transition-colors"
                 />
               </div>
             )}
 
             {/* Email Field with Strict Gmail Verification */}
             <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
+              <div className="flex justify-between items-center mb-1.5 gap-2">
+                <label htmlFor="auth-email" className="text-xs font-semibold text-zinc-300">
                   {activePortal === 'admin'
                     ? 'Administrator Email'
                     : activePortal === 'organizer'
@@ -345,6 +355,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 </label>
                 {email && (
                   <span
+                    aria-live="polite"
                     className={`text-[10px] font-bold ${
                       authService.validateUserEmail(email, activePortal === 'user' ? 'user' : 'super_admin')
                         ? 'text-emerald-400'
@@ -354,28 +365,35 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                     {authService.validateUserEmail(email, activePortal === 'user' ? 'user' : 'super_admin')
                       ? '✓ Verified @gmail.com'
                       : activePortal === 'user'
-                      ? '⚠ Only genuine @gmail.com allowed'
+                      ? 'Only genuine @gmail.com allowed'
                       : 'Format: name@domain.com'}
                   </span>
                 )}
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                  <Mail className="w-4 h-4" />
+                  <Mail className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <input
+                  id="auth-email"
+                  name="email"
                   type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  enterKeyHint="next"
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder={
                     activePortal === 'user'
-                      ? 'yourname@gmail.com'
+                      ? 'yourname@gmail.com…'
                       : activePortal === 'organizer'
-                      ? 'organizer@nomadexplorers.org'
-                      : 'admin@friendsconnect.com'
+                      ? 'organizer@domain.org…'
+                      : 'admin@domain.com…'
                   }
-                  className={`w-full pl-10 pr-4 py-3 bg-zinc-950 border rounded-xl text-white text-xs focus:outline-none transition-colors font-mono ${
+                  className={`w-full min-h-[44px] pl-10 pr-4 py-3 bg-zinc-950 border rounded-xl text-white text-base sm:text-xs transition-colors font-mono ${
                     email && !authService.validateUserEmail(email, activePortal === 'user' ? 'user' : 'super_admin')
                       ? 'border-red-500/60 focus:border-red-500'
                       : 'border-zinc-800 focus:border-white'
@@ -390,7 +408,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   <button
                     type="button"
                     onClick={() => setEmail(`${email.trim()}@gmail.com`)}
-                    className="px-2 py-0.5 rounded-lg bg-red-950/60 border border-red-800/60 hover:bg-red-900/60 text-red-300 text-[10px] font-mono font-bold transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-red-950/60 border border-red-800/60 hover:bg-red-900/60 text-red-300 text-[10px] font-mono font-bold press-feedback"
                   >
                     + @gmail.com
                   </button>
@@ -402,31 +420,39 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             {(activePortal !== 'user' || authMethod === 'password' || userMode === 'signup') && (
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">
+                  <label htmlFor="auth-password" className="text-xs font-semibold text-zinc-300">
                     {userMode === 'signup' ? 'Create Password' : 'Password'}
                   </label>
                   {userMode === 'signup' && (
-                    <span className="text-[10px] text-zinc-500">Min. 6 characters</span>
+                    <span id="password-hint" className="text-[10px] text-zinc-400">Min. 6 characters</span>
                   )}
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                    <Lock className="w-4 h-4" />
+                    <Lock className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <input
+                    id="auth-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    minLength={userMode === 'signup' ? 6 : undefined}
+                    autoComplete={activePortal === 'user' && userMode === 'signup' ? 'new-password' : 'current-password'}
+                    aria-describedby={userMode === 'signup' ? 'password-hint' : undefined}
+                    enterKeyHint={activePortal === 'admin' ? 'next' : 'done'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter password..."
-                    className="w-full pl-10 pr-10 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs focus:outline-none focus:border-white transition-colors"
+                    placeholder="Enter password…"
+                    className="w-full min-h-[44px] pl-10 pr-11 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-base sm:text-xs focus:border-white transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-white"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 px-3.5 flex items-center text-zinc-400 hover:text-white rounded-r-xl"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -436,30 +462,36 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             {activePortal === 'user' && userMode === 'signin' && authMethod === 'otp' && (
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">
+                  <label htmlFor="auth-otp" className="text-xs font-semibold text-zinc-300">
                     6-Digit Security OTP Code
                   </label>
                   <button
                     type="button"
                     onClick={handleRequestOTP}
-                    className="text-[11px] text-white hover:underline font-semibold flex items-center space-x-1"
+                    className="text-[11px] text-white hover:underline font-semibold flex items-center space-x-1 py-1"
                   >
-                    <Send className="w-3 h-3" />
+                    <Send className="w-3 h-3" aria-hidden="true" />
                     <span>Dispatch OTP to Email</span>
                   </button>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                    <KeyRound className="w-4 h-4" />
+                    <KeyRound className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <input
+                    id="auth-otp"
+                    name="one-time-code"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    spellCheck={false}
+                    enterKeyHint="done"
                     required
                     maxLength={6}
                     value={otpCode}
                     onChange={e => setOtpCode(e.target.value)}
                     placeholder="• • • • • •"
-                    className="w-full pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs tracking-widest font-mono focus:outline-none focus:border-white transition-colors text-center font-bold"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-base sm:text-xs tracking-widest font-mono focus:border-white transition-colors text-center font-bold tabular-nums"
                   />
                 </div>
               </div>
@@ -469,24 +501,28 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             {activePortal === 'admin' && (
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">
+                  <label htmlFor="auth-admin-passcode" className="text-xs font-semibold text-zinc-300">
                     Master Admin Security Passcode
                   </label>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-zinc-400">
                     Dual-factor requirement
                   </span>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-500">
-                    <KeyRound className="w-4 h-4" />
+                    <KeyRound className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <input
+                    id="auth-admin-passcode"
+                    name="admin-passcode"
                     type="password"
+                    autoComplete="current-password"
+                    enterKeyHint="done"
                     required
                     value={adminPasscode}
                     onChange={e => setAdminPasscode(e.target.value)}
-                    placeholder="Enter security passcode..."
-                    className="w-full pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-white transition-colors"
+                    placeholder="Enter security passcode…"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-base sm:text-xs font-mono focus:border-white transition-colors"
                   />
                 </div>
               </div>
@@ -494,11 +530,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
             {/* Rate Limit Cooldown Notice */}
             {cooldownSeconds > 0 && (
-              <div className="p-3 bg-red-950/80 border border-red-500/60 rounded-xl text-red-200 text-xs flex items-center space-x-2.5 shadow-lg shadow-red-950/50 animate-pulse">
-                <ShieldAlert className="w-4 h-4 text-red-400 flex-shrink-0" />
+              <div role="alert" className="p-3 bg-red-950/80 border border-red-500/60 rounded-xl text-red-200 text-xs flex items-center space-x-2.5 shadow-lg shadow-red-950/50">
+                <ShieldAlert className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
                 <div className="flex-1">
                   <span className="font-bold">Rate Limiter Active:</span>
-                  <span className="ml-1">Too many attempts. Please wait <strong className="text-white font-mono">{cooldownSeconds}s</strong> before retrying to prevent system overload.</span>
+                  <span className="ml-1">Too many attempts. Wait <strong className="text-white font-mono tabular-nums">{cooldownSeconds}s</strong> before retrying.</span>
                 </div>
               </div>
             )}
@@ -507,43 +543,43 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             <button
               type="submit"
               disabled={cooldownSeconds > 0}
-              className={`w-full py-3.5 rounded-xl text-xs font-black transition-all flex items-center justify-center space-x-2 mt-4 ${
+              className={`w-full min-h-[44px] py-3.5 rounded-xl text-xs font-black press-feedback flex items-center justify-center space-x-2 mt-4 ${
                 cooldownSeconds > 0
                   ? 'bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-xl shadow-red-950/70 hover:scale-[1.01]'
+                  : 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-xl shadow-red-950/70'
               }`}
             >
               {cooldownSeconds > 0 ? (
                 <>
-                  <ShieldAlert className="w-4 h-4 text-zinc-500" />
-                  <span>Rate Limit Active ({cooldownSeconds}s Cooldown)</span>
+                  <ShieldAlert className="w-4 h-4 text-zinc-500" aria-hidden="true" />
+                  <span className="tabular-nums">Rate Limit Active ({cooldownSeconds}s Cooldown)</span>
                 </>
               ) : activePortal === 'user' ? (
                 userMode === 'signup' ? (
                   <>
-                    <UserPlus className="w-4 h-4" />
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
                     <span>Complete Registration & Sign In</span>
                   </>
                 ) : (
                   <>
-                    <LogIn className="w-4 h-4" />
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
                     <span>Sign In to Community</span>
                   </>
                 )
               ) : activePortal === 'organizer' ? (
                 <>
-                  <Building className="w-4 h-4" />
+                  <Building className="w-4 h-4" aria-hidden="true" />
                   <span>Authenticate as Event Organizer</span>
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                   <span>Verify Credentials & Enter Admin Panel</span>
                 </>
               )}
             </button>
           </form>
-        </div>
+        </main>
 
         {/* Security Isolation Notice */}
         <p className="text-center text-xs text-zinc-500 mt-6 flex items-center justify-center space-x-1.5">

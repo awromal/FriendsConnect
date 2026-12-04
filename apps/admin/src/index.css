@@ -2,6 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-slate-950 text-slate-100 min-h-screen;
+:root {
+  color-scheme: dark;
+  --color-primary: #e11d48;
+  --color-ring: #e11d48;
+  --ease-apple-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-color: #52525b #09090b;
+}
+
+html {
+  scroll-padding-top: 5rem;
+  accent-color: #e11d48;
+}
+
+@layer base {
+  body {
+    @apply bg-black text-zinc-100 min-h-dvh overflow-x-hidden selection:bg-red-600 selection:text-white;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :where(a[href], button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.skip-link:not(:focus):not(:focus-visible) {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
